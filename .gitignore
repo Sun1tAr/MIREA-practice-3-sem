@@ -1,0 +1,21 @@
+# LaTeX
+report/build/
+report/build.log
+*.aux
+*.log
+*.toc
+*.out
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.xdv
+
+# IDE
+.idea/
+.vscode/
+report/out/
+report/tools/mermaid/node_modules/

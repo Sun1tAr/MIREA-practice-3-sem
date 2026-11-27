@@ -1,0 +1,85 @@
+# Сборка отчёта в PDF и публикация релиза.
+# Запускается только при попадании кода в ветку build (push, merge, PR).
+# Имя: «REPORT_TITLE AUTHOR_FIRSTNAME AUTHOR_LASTNAME (ГГГГ-ММ-ДД)» из переменных
+# репозитория (Settings → Secrets and variables → Actions → Variables);
+# правила имён файлов — в .github/scripts/package_report.py.
+name: Report PDF
+
+on:
+  push:
+    branches: [build]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: report-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      TZ: Europe/Moscow
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js (для диаграмм Mermaid)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: report/tools/mermaid/package-lock.json
+
+      - name: Install Mermaid CLI and headless Chrome
+        working-directory: report/tools/mermaid
+        run: npm ci
+
+      - name: Install TeX Live and fonts
+        run: |
+          echo "ttf-mscorefonts-installer msttcorefonts/accepted-mscorefonts-eula select true" \
+            | sudo debconf-set-selections
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            latexmk biber \
+            texlive-xetex texlive-latex-extra texlive-pictures \
+            texlive-lang-cyrillic texlive-lang-english texlive-bibtex-extra \
+            texlive-fonts-recommended \
+            ttf-mscorefonts-installer fontconfig
+          sudo fc-cache -f
+          fc-list | grep -E "Times New Roman|Arial|Courier New" > /dev/null
+
+      - name: Build PDF
+        working-directory: report
+        run: latexmk
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: report/build/main.log
+
+      - name: Package release files
+        id: meta
+        env:
+          REPORT_TITLE: ${{ vars.REPORT_TITLE }}
+          AUTHOR_FIRSTNAME: ${{ vars.AUTHOR_FIRSTNAME }}
+          AUTHOR_LASTNAME: ${{ vars.AUTHOR_LASTNAME }}
+        run: python3 .github/scripts/package_report.py report/build/main.pdf
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPLAY: ${{ steps.meta.outputs.display }}
+          PDF: ${{ steps.meta.outputs.pdf }}
+          ZIP: ${{ steps.meta.outputs.zip }}
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          gh release create "report-$(date +%Y-%m-%d)-$sha" \
+            "$PDF#$DISPLAY.pdf" \
+            "$ZIP#$DISPLAY.pdf (zip, точное имя файла)" \
+            --target "$GITHUB_SHA" \
+            --title "$DISPLAY" \
+            --notes "Автосборка из ветки build, коммит $GITHUB_SHA." \
+            --latest

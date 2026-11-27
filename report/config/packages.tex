@@ -1,0 +1,12 @@
+\usepackage{todonotes}
+\usepackage{pdflscape}
+% Рисунки не «уезжают» из своего подраздела: опция [H] фиксирует положение
+\usepackage{float}
+\floatplacement{figure}{H}
+% Колонка фиксированной ширины с выравниванием влево (для широких таблиц)
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash\hspace{0pt}}p{#1}}
+% Растяжка пробелов в абзацах, где при выключке по ширине иначе нет
+% разрыва строки (длинные имена, неразрывные числа), вместо вылета за поле
+\setlength{\emergencystretch}{3em}
+% Растягиваемая колонка (xltabular): таблица занимает всю ширину строки, подпись прилегает к ее краю
+\newcolumntype{Y}{>{\raggedright\arraybackslash\hspace{0pt}}X}

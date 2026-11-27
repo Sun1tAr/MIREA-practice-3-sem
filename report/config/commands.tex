@@ -1,0 +1,50 @@
+% =====================================================================
+%  Пользовательские команды отчёта
+% =====================================================================
+
+% \toElka{текст} — текст в кавычках-«ёлочках». Через csquotes:
+% вложенный \toElka внутри \toElka даёт кавычки второго уровня „…“.
+\NewDocumentCommand{\toElka}{m}{\enquote{#1}}
+
+% Пояснение параметров формулы. Каждый параметр с новой строки, между
+% параметрами разделитель \formulaParamSep, после последнего точка:
+%   \begin{formulaParams}
+%     \formulaParam{x_i}{сумма $i$-й операции}
+%     \formulaParam{n}{число операций}
+%   \end{formulaParams}
+% → «где x_i – сумма i-й операции;
+%    n – число операций.»
+% Необязательный аргумент окружения заменяет слово «где».
+\newcommand{\formulaParamSep}{;}
+\ExplSyntaxOn
+\bool_new:N \g__mirea_fparam_first_bool
+\NewDocumentEnvironment{formulaParams}{O{где}}
+  {
+    \par\noindent #1~
+    \bool_gset_true:N \g__mirea_fparam_first_bool
+    \ignorespaces
+  }
+  { \unskip . \par }
+\NewDocumentCommand{\formulaParam}{m m}
+  {
+    \bool_if:NTF \g__mirea_fparam_first_bool
+      { \bool_gset_false:N \g__mirea_fparam_first_bool }
+      { \unskip \formulaParamSep \par \noindent }
+    $#1$~\textendash{}~#2
+    \ignorespaces
+  }
+\ExplSyntaxOff
+
+\newcommand{\boilerplate}{TEXT}
+
+% \mermaid[площадь]{имя} — диаграмма figures/имя.mermaid (PNG собирает latexmk, см. .latexmkrc).
+% Площадь: 1 = 100% площади исходного PNG, 0.5 = 50%, 1.5 = 150% (линейный масштаб = sqrt(площадь)).
+% Центрирование локально, за пределы рисунка не выходит.
+\NewDocumentCommand{\mermaid}{O{0.25} m}{%
+  \begingroup\centering
+  \includegraphics[scale=\fpeval{sqrt(#1)}]{figures/#2.png}\par
+  \endgroup
+}
+% Абзац перед рисунком завершается до смены выравнивания: иначе \centering из класса
+% затрагивает последнюю строку предшествующего текста.
+\BeforeBeginEnvironment{figure}{\par}

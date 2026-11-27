@@ -1,0 +1,8 @@
+{
+  "name": "report-mermaid-tools",
+  "private": true,
+  "description": "Сборка диаграмм Mermaid отчёта: report/figures/*.mermaid → PDF",
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "11.17.1"
+  }
+}

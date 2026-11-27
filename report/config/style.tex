@@ -1,0 +1,118 @@
+% =====================================================================
+%  Оформление отчёта. Единственное место, где меняются параметры.
+%  Источник значений: «Правила оформления письменных работ.docx».
+%  Спорные места помечены «СПОРНО».
+%
+%  Межстрочный интервал задаётся как в Word (1.0, 1.5 …): итоговый
+%  baselineskip = размер × интервал × body/line-height.
+% =====================================================================
+\mireasetup{
+  % ---- Страница --------------------------------------------------
+  page/left         = 30mm,
+  page/right        = 15mm,      % СПОРНО: 15 мм (Правила) vs 10 мм (Практика правила оформления.pdf)
+  page/top          = 20mm,
+  page/bottom       = 20mm,
+  page/headheight   = 14pt,      % высота верхнего колонтитула
+  page/headsep      = 0pt,       % от колонтитула до текста
+  page/footskip     = 10mm,      % от последней строки текста до номера страницы
+  page/header       = {},        % текст верхнего колонтитула (пусто — нет)
+  page/number-align = center,    % left | center | right
+  page/number-size  = 14pt,
+
+  % ---- Шрифты (имена системных шрифтов) --------------------------
+  font/main = Times New Roman,
+  font/sans = Arial,
+  font/mono = Courier New,
+
+  % ---- Основной текст --------------------------------------------
+  body/size         = 14pt,
+  body/line-spacing = 1.5,
+  body/line-height  = 1.15,      % высота одинарной строки в долях кегля (≈ Word для TNR)
+  body/indent       = 1.25cm,    % красная строка
+  body/parskip      = 0pt,       % интервал между абзацами
+  body/align        = justify,   % justify | left | center | right
+  body/color        = black,
+
+  % ---- Заголовки ------------------------------------------------
+  % Уровни: chapter (1) → section (1.1) → subsection (1.1.1) → subsubsection (1.1.1.1).
+  % Ключи уровня: font (пусто = основной), size, line-spacing, bold, italic,
+  %   upper, align, indent, before, after, newpage, prefix, number-sep, toc-indent.
+  chapter/size       = 14pt,
+  chapter/line-spacing = 1.5,
+  chapter/bold       = true,
+  chapter/upper      = true,
+  chapter/align      = center,
+  chapter/indent     = 0pt,
+  chapter/before     = 0pt,
+  chapter/after      = 12pt,
+  chapter/newpage    = true,
+  chapter/prefix     = {},       % СПОРНО: Правила требуют «ГЛАВА 1 …» → prefix = {ГЛАВА~}
+  chapter/number-sep = 0.5em,
+  chapter/toc-indent = 0pt,
+
+  section/size       = 14pt,
+  section/bold       = true,
+  section/align      = left,
+  section/indent     = 1.25cm,
+  section/before     = 24pt,
+  section/after      = 12pt,
+  section/toc-indent = 0.5cm,
+
+  subsection/size       = 14pt,
+  subsection/bold       = true,
+  subsection/align      = left,
+  subsection/indent     = 1.25cm,
+  subsection/before     = 24pt,
+  subsection/after      = 12pt,
+  subsection/toc-indent = 1cm,
+
+  subsubsection/size       = 14pt,
+  subsubsection/bold       = true,
+  subsubsection/italic     = false,
+  subsubsection/align      = left,
+  subsubsection/indent     = 1.25cm,
+  subsubsection/before     = 12pt,
+  subsubsection/after      = 12pt,
+  subsubsection/toc-indent = 1.5cm,
+
+  % ---- Оглавление -----------------------------------------------
+  toc/title   = Содержание,       % Правила: «Оглавление»; шаблон 3 сем.: «Содержание»
+  toc/depth   = 2,                % 0 — разделы, 1 — +подразделы, 2 — +пункты, 3 — +подпункты
+  toc/dot-sep = 0.5em,
+
+  % ---- Подписи ---------------------------------------------------
+  caption/separator = { – },
+  % Рисунок: подпись снизу по центру; таблица и листинг: название сверху справа (у таблицы -- по правому краю самой таблицы, таблицы xltabular на всю ширину).
+  figure/name = Рисунок,   figure/caption-size = 12pt, figure/caption-italic = false,
+  figure/caption-line-spacing = 1.0, figure/caption-align = center, figure/caption-skip = 6pt,
+  table/name = Таблица,    table/caption-size = 12pt,  table/caption-italic = false,
+  table/caption-line-spacing = 1.0,  table/caption-align = right,   table/caption-skip = 0pt,
+  listing/name = Листинг,  listing/caption-size = 12pt, listing/caption-italic = false,
+  listing/caption-line-spacing = 1.0, listing/caption-align = right, listing/caption-skip = 6pt,
+  float/skip = 12pt,              % отступ рисунков/таблиц/листингов от текста
+
+  % ---- Таблицы, листинги, формулы --------------------------------
+  table/size           = 12pt,
+  table/line-spacing   = 1.0,
+  listing/size         = 10pt,
+  listing/line-spacing = 1.0,
+  listing/background   = white,   % тёмный фон не допускается
+  listing/frame        = single,  % none | single | lines | ...
+  listing/numbers      = left,    % left | none
+  equation/skip        = 12pt,
+
+  % ---- Списки ---------------------------------------------------
+  list/marker       = –,
+  list/label-indent = 1.25cm,     % отступ маркера
+  list/text-indent  = 2cm,        % начало текста пункта
+  list/item-sep     = 0pt,
+  list/after        = 6pt,        % интервал после списка
+
+  % ---- Источники и приложения ------------------------------------
+  bib/title    = Список использованных источников,
+  bib/resource = bib/references.bib,
+  appendix/title     = Приложения,
+  appendix/name      = Приложение,
+  appendix/grouped   = false,     % СПОРНО: false — «ПРИЛОЖЕНИЕ А …» (шаблон 3 сем.);
+  appendix/separator = { },       %   true — «Приложение А. …» (Правила), separator = {~}
+}

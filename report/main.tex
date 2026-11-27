@@ -1,0 +1,38 @@
+% =====================================================================
+%  Отчёт по технологической (проектно-технологической) практике, 3 сем.
+%  Сборка: latexmk (настройки в .latexmkrc) → build/main.pdf
+%
+%  Порядок частей отчёта задаётся только здесь. Раздел — файл или папка
+%  с index.tex; внутри папки index.tex подключает подразделы через
+%  \subimport{}{файл} (пути относительные, вложенность любая).
+% =====================================================================
+\documentclass{mireareport}
+
+\input{config/packages}
+\input{config/commands}
+\input{config/style}
+\input{config/meta}
+
+\begin{document}
+
+% Титул, задание и рабочий график готовятся в Word и подкладываются
+% перед этим PDF вручную. Титул учитывается в нумерации, поэтому
+% содержание начинается со страницы 2.
+\setcounter{page}{2}
+
+\mireatoc
+
+% ---- Основная часть ------------------------------------------------
+\subimport{content/}{introduction}
+\subimport{content/1-review}{index}
+\subimport{content/2-concept/}{index}
+\subimport{content/3-implementation/}{index}
+\subimport{content/}{conclusion}
+
+\mireabibliography
+
+% ---- Приложения ----------------------------------------------------
+\appendices
+\subimport{content/appendices/}{a-codebase}
+
+\end{document}
