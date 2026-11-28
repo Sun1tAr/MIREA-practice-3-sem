@@ -19,3 +19,4 @@ report/build.log
 .vscode/
 report/out/
 report/tools/mermaid/node_modules/
+/report/main.pdf
