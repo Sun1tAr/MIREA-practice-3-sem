@@ -51,7 +51,10 @@ jobs:
 
       - name: Build PDF
         working-directory: report
-        run: latexmk
+        # Движок и каталог заданы явно: без них latexmk берёт настройки
+        # дистрибутива (/etc/LatexMk -> lualatex, без luaotfload) и пишет
+        # PDF рядом с исходниками. Те же значения – в report/.latexmkrc.
+        run: latexmk -pdfxe -outdir=build
 
       - name: Upload build log on failure
         if: failure()
