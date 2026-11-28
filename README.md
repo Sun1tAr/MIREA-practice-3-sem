@@ -18,6 +18,7 @@ latexmk -c         # очистить вспомогательные файлы
 
 ```
 report/
+├─ .latexmkrc            параметры сборки: XeLaTeX, каталог build/, схемы Mermaid
 ├─ main.tex              порядок частей отчёта (единственное место)
 ├─ mireareport.cls       класс оформления: реализует ключи \mireasetup
 ├─ config/
