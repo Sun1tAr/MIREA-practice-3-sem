@@ -10,3 +10,7 @@
 \setlength{\emergencystretch}{3em}
 % Растягиваемая колонка (xltabular): таблица занимает всю ширину строки, подпись прилегает к ее краю
 \newcolumntype{Y}{>{\raggedright\arraybackslash\hspace{0pt}}X}
+% Длинные ссылки в списке источников переносятся, а не выходят за поле набора
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+\setcounter{biburlnumpenalty}{7000}
