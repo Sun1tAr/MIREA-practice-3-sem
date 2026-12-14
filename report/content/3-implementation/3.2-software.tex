@@ -13,27 +13,45 @@
 
 Инженерную основу коротких итераций составили версионирование в Git, автоматизированное тестирование и непрерывная интеграция. Конфигурация GitHub Actions предусматривает сборку и тесты серверной части, проверки клиентской части и JSON Schema, а также браузерные сценарии Playwright. Исправления редактора процессов сопровождались регрессионными тестами, проверяющими сохранение данных, просмотр графов и блокировку недопустимых переходов.
 
-\subsection{Программное представление метамодели}
-% Источник листинга: serialization/ArchitectureDocument.java:34–44.
-Универсальная модель представлена типизированными объектами серверной части. Для сериализации и преобразований используется снимок \texttt{ArchitectureDocument}, начало объявления которого приведено в листинге~\ref{lst:architecture-document}. Он объединяет метаданные проекта, архитектуры и версии, командный граф, процессы, межграфовые связи и секции расширений. Такое представление отделяет содержимое конфигурации от компонентов интерфейса и операций хранения.
+\subsection{Метамодель в формате JSON Schema}
+% Источник листинга: backend/src/main/resources/schema/archeria-architecture-1.1.0.json:6–21.
+% Приведён фрагмент схемы без метаданных и раздела $defs.
+% Изменены только пробельные символы для переноса длинных строк.
+Файл \texttt{archeria-architecture-1.1.0.json} задаёт формальную метамодель переносимого документа в JSON Schema Draft 2020-12. В листинге~\ref{lst:metamodel-schema} приведён фрагмент корневой структуры схемы, определяющий обязательные разделы документа и ссылки на определения предметных типов. Метаданные схемы и раздел \texttt{\$defs} в данном фрагменте опущены.
 
 \noindent\begin{minipage}{\linewidth}
-\begin{lstlisting}[language=Java,caption={Объявление снимка модели архитектуры (фрагмент)},label={lst:architecture-document}]
-public record ArchitectureDocument(
-        FormatVersion formatVersion,
-        ProjectHeader project,
-        ArchitectureHeader architecture,
-        VersionHeader version,
-        List<TeamNode> teamNodes,
-        List<TeamEdge> teamEdges,
-        List<ProcessSnapshot> processes,
-        List<CrossLink> crossLinks,
-        List<ExtensionEntry> extensions,
-        Timestamp exportedAt) {
+\begin{lstlisting}[language={},caption={Корневая структура JSON Schema метамодели (фрагмент)},label={lst:metamodel-schema}]
+  "type": "object",
+  "required": [
+    "format", "formatVersion", "project", "architecture", "version",
+    "teamGraph", "processes", "crossLinks", "extensions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "archeria-architecture" },
+    "formatVersion": {
+      "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "project": { "$ref": "#/$defs/project" },
+    "architecture": { "$ref": "#/$defs/architecture" },
+    "version": { "$ref": "#/$defs/versionHeader" },
+    "teamGraph": { "$ref": "#/$defs/teamGraph" },
+    "processes": {
+      "type": "array", "items": { "$ref": "#/$defs/process" }
+    },
+    "crossLinks": {
+      "type": "array", "items": { "$ref": "#/$defs/crossLink" }
+    },
+    "extensions": {
+      "type": "array", "items": { "$ref": "#/$defs/extension" }
+    },
+    "exportSettings": { "type": "object" }
+  },
 \end{lstlisting}
 \end{minipage}
 
-Конструктор снимка нормализует порядок коллекций. Это позволяет сериализовать одну и ту же конфигурацию независимо от исходного порядка элементов в массивах. Наличие поля \texttt{exportedAt} в типе не означает его обязательную запись: текущий сервис JSON-экспорта не добавляет время выгрузки.
+Ключ \texttt{required} перечисляет обязательные разделы документа. На корневом уровне запрещены неизвестные поля. Ссылки \texttt{\$ref} связывают разделы с определениями проекта, версии, графов и расширений. Схема задаёт структуру данных, но не заменяет алгоритмы проверки разрешимости ссылок, допустимости связей и достижимости узлов процессов из подраздела~\ref{sec:algorithm-validation}.
 
 \subsection{Переназначение ссылок при копировании}
 % Источник листинга: model/VersionCopyService.java:147–155.
