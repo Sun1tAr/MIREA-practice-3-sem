@@ -1,13 +1,77 @@
 \section{Разработка программного обеспечения ИС \meta{system-name}}
 
+Серверная часть Archeria реализована на Java 21 с использованием Spring Boot 4, клиентская часть – на React и TypeScript. Данные хранятся в PostgreSQL. Ниже рассмотрены организация разработки и фрагменты программных артефактов, реализующих основные операции над моделью.
+
 \subsection{Применяемые гибкие методологии}
-\boilerplate
+% Основания: MVP_IMPLEMENTATION_PLAN.md, разделы 1–3;
+% archeria-mvp/docs/ROADMAP.md; .github/workflows/ci.yml.
+% История: b532330 (копирование), 42795b1 (исправления процессов и тесты),
+% 24e9f4c (валидация), b729d37 (экспорт), d1fd2f1 (правка переходов).
+Разработка велась итерационно-инкрементально с применением принципов Agile: функциональность наращивалась небольшими проверяемыми частями, а замечания к интерфейсу и поведению системы становились основанием для следующей доработки. Последовательно создавались метамодель, проектное пространство, командный граф, редактор процессов, диагностика и универсальный JSON-экспорт. Инкремент объединял предметную логику, API, пользовательский интерфейс и проверки соответствующего сценария.
 
-\subsection{Разработка [название программного артефакта]}
-\boilerplate Фрагмент кода приведён в Листинге~\ref{lst:example}.
+В управлении задачами использовались элементы Kanban: единый список инициатив и проблем, явные статусы и изменение приоритета с учётом зависимостей и обратной связи. Состав работ и текущие ограничения фиксировались в плане развития репозитория.
 
-\begin{lstlisting}[language=Python,caption={Пример листинга},label={lst:example}]
+Инженерную основу коротких итераций составили версионирование в Git, автоматизированное тестирование и непрерывная интеграция. Конфигурация GitHub Actions предусматривает сборку и тесты серверной части, проверки клиентской части и JSON Schema, а также браузерные сценарии Playwright. Исправления редактора процессов сопровождались регрессионными тестами, проверяющими сохранение данных, просмотр графов и блокировку недопустимых переходов.
 
+\subsection{Программное представление метамодели}
+% Источник листинга: serialization/ArchitectureDocument.java:34–44.
+Универсальная модель представлена типизированными объектами серверной части. Для сериализации и преобразований используется снимок \texttt{ArchitectureDocument}, начало объявления которого приведено в листинге~\ref{lst:architecture-document}. Он объединяет метаданные проекта, архитектуры и версии, командный граф, процессы, межграфовые связи и секции расширений. Такое представление отделяет содержимое конфигурации от компонентов интерфейса и операций хранения.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Java,caption={Объявление снимка модели архитектуры (фрагмент)},label={lst:architecture-document}]
+public record ArchitectureDocument(
+        FormatVersion formatVersion,
+        ProjectHeader project,
+        ArchitectureHeader architecture,
+        VersionHeader version,
+        List<TeamNode> teamNodes,
+        List<TeamEdge> teamEdges,
+        List<ProcessSnapshot> processes,
+        List<CrossLink> crossLinks,
+        List<ExtensionEntry> extensions,
+        Timestamp exportedAt) {
 \end{lstlisting}
+\end{minipage}
 
-\boilerplate
+Конструктор снимка нормализует порядок коллекций. Это позволяет сериализовать одну и ту же конфигурацию независимо от исходного порядка элементов в массивах. Наличие поля \texttt{exportedAt} в типе не означает его обязательную запись: текущий сервис JSON-экспорта не добавляет время выгрузки.
+
+\subsection{Переназначение ссылок при копировании}
+% Источник листинга: model/VersionCopyService.java:147–155.
+Ключевой фрагмент алгоритма подраздела~\ref{sec:algorithm-copy} приведён в листинге~\ref{lst:copy-transitions}. Оператор \texttt{remap} использует заранее построенное отображение идентификаторов. Для каждого перехода заменяются его собственный UUID и ссылки на обе вершины, а метка сохраняется. Поэтому переходы копии соединяют скопированные узлы, а не узлы исходного процесса.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Java,caption={Копирование переходов с заменой идентификаторов},label={lst:copy-transitions}]
+private static List<Transition> copyTransitions(
+        List<Transition> transitions, UnaryOperator<EntityId> remap) {
+    List<Transition> copies = new ArrayList<>(transitions.size());
+    for (Transition transition : transitions) {
+        copies.add(new Transition(remap.apply(transition.id()), remap.apply(transition.source()),
+                remap.apply(transition.target()), transition.label()));
+    }
+    return copies;
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Проверки перед сохранением версии}
+% Источник листинга: projectapi/service/VersionSaveService.java:145–156.
+Проверки перед записью сосредоточены в серверном сервисе сохранения. Фрагмент в листинге~\ref{lst:save-revision} показывает порядок действий после проверки полей запроса: контроль модели и секретных значений, сравнение ревизий, применение изменений и запись результата. При отклонении проверки ревизии обновление не выполняется. Данный фрагмент реализует серверную часть алгоритма подраздела~\ref{sec:algorithm-save}.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Java,caption={Проверки модели и ревизии перед записью},label={lst:save-revision}]
+guardDocument(version, request.body());
+checkSecrets(parameters);
+
+RevisionDecision decision = revisionService.decide(
+        Revision.of(version.getRevision()), Revision.of(request.revision()));
+if (!decision.accept()) {
+    throw new RevisionConflictException(
+            "Конфликт ревизии: версия изменена. Загрузите актуальную версию и повторите сохранение.");
+}
+
+apply(version, request, parameters, decision.nextRevision());
+return VersionDto.Response.from(versions.saveAndFlush(version));
+\end{lstlisting}
+\end{minipage}
+
+Рассмотренные артефакты реализуют операции базовой платформы проектирования. Универсальный JSON-экспорт присутствует в коде, однако адаптер OpenCode V2 остаётся запланированной функцией. Поэтому наличие базовых механизмов модели, сохранения и диагностики не означает завершения всех требований MVP.
