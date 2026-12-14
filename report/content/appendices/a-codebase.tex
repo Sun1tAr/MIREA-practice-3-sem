@@ -1,6 +1,52 @@
 \appendixitem{Кодовая база проекта}
-Текст-заглушка. Здесь будет содержание раздела, оформленное основным стилем: шрифт, интервал, красная строка и выравнивание задаются в файле настроек оформления. Полные тексты модулей приводятся здесь (см. Листинг~\ref{lst:app}).
+\label{app:codebase}
 
-\begin{lstlisting}[language=Python,caption={Модуль-заглушка},label={lst:app}]
-print("hello")
-\end{lstlisting}
+В приложении приведены избранные фрагменты программной реализации Archeria: JSON Schema метамодели, копирование и сохранение версий, проверка командного графа и межграфовых назначений, анализ топологии процессов и клиентское автосохранение. Номера строк соответствуют исходным файлам. Полная кодовая база в приложение не включается.
+
+\lstinputlisting[
+  language={},
+  caption={JSON Schema метамодели архитектуры},
+  label={lst:app-schema}
+]{content/appendices/code/archeria-architecture-1.1.0.json}
+
+\lstinputlisting[
+  language=Java,
+  firstnumber=51,
+  caption={Копирование версии и преобразование внутренних ссылок},
+  label={lst:app-copy}
+]{content/appendices/code/VersionCopyService.java}
+
+\lstinputlisting[
+  language=Java,
+  firstnumber=136,
+  caption={Сохранение версии и проверки перед записью},
+  label={lst:app-save}
+]{content/appendices/code/VersionSaveService.java}
+
+\lstinputlisting[
+  language=Java,
+  firstnumber=47,
+  caption={Проверка элементов и связей командного графа},
+  label={lst:app-team-validation}
+]{content/appendices/code/TeamGraphValidator.java}
+
+\lstinputlisting[
+  language=Java,
+  firstnumber=50,
+  caption={Проверка межграфовых назначений},
+  label={lst:app-cross-link-validation}
+]{content/appendices/code/CrossLinkValidator.java}
+
+\lstinputlisting[
+  language=Java,
+  firstnumber=241,
+  caption={Проверка топологии процессов и обход графа},
+  label={lst:app-process-validation}
+]{content/appendices/code/Validator.java}
+
+\lstinputlisting[
+  language={},
+  firstnumber=81,
+  caption={Клиентское автосохранение версии},
+  label={lst:app-autosave}
+]{content/appendices/code/useAutosave.ts}
