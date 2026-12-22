@@ -1,13 +1,95 @@
 \section{Разработка программного обеспечения ИС \meta{system-name}}
 
+Серверная часть Archeria реализована на Java 21 с использованием Spring Boot 4, клиентская часть – на React и TypeScript. Данные хранятся в PostgreSQL. Ниже рассмотрены организация разработки и фрагменты программных артефактов, реализующих основные операции над моделью. Дополнительные листинги приведены в приложении~\ref{app:codebase}.
+
 \subsection{Применяемые гибкие методологии}
-\boilerplate
+% Основания: MVP_IMPLEMENTATION_PLAN.md, разделы 1–3;
+% archeria-mvp/docs/ROADMAP.md; .github/workflows/ci.yml.
+% История: b532330 (копирование), 42795b1 (исправления процессов и тесты),
+% 24e9f4c (валидация), b729d37 (экспорт), d1fd2f1 (правка переходов).
+Разработка велась итерационно-инкрементально с применением принципов Agile: функциональность наращивалась небольшими проверяемыми частями, а замечания к интерфейсу и поведению системы становились основанием для следующей доработки. Последовательно создавались метамодель, проектное пространство, командный граф, редактор процессов, диагностика и универсальный JSON-экспорт. Инкремент объединял предметную логику, API, пользовательский интерфейс и проверки соответствующего сценария.
 
-\subsection{Разработка [название программного артефакта]}
-\boilerplate Фрагмент кода приведён в Листинге~\ref{lst:example}.
+В управлении задачами использовались элементы Kanban: единый список инициатив и проблем, явные статусы и изменение приоритета с учётом зависимостей и обратной связи. Состав работ и текущие ограничения фиксировались в плане развития репозитория.
 
-\begin{lstlisting}[language=Python,caption={Пример листинга},label={lst:example}]
+Инженерную основу коротких итераций составили версионирование в Git, автоматизированное тестирование и непрерывная интеграция. Конфигурация GitHub Actions предусматривает сборку и тесты серверной части, проверки клиентской части и JSON Schema, а также браузерные сценарии Playwright. Исправления редактора процессов сопровождались регрессионными тестами, проверяющими сохранение данных, просмотр графов и блокировку недопустимых переходов.
 
+\subsection{Метамодель в формате JSON Schema}
+% Источник листинга: backend/src/main/resources/schema/archeria-architecture-1.1.0.json:6–21.
+% Приведён фрагмент схемы без метаданных и раздела $defs.
+% Изменены только пробельные символы для переноса длинных строк.
+Файл \texttt{archeria-architecture-1.1.0.json} задаёт формальную метамодель переносимого документа в JSON Schema Draft 2020-12. В листинге~\ref{lst:metamodel-schema} приведён фрагмент корневой структуры схемы, определяющий обязательные разделы документа и ссылки на определения предметных типов. Метаданные схемы и раздел \texttt{\$defs} в данном фрагменте опущены.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language={},caption={Корневая структура JSON Schema метамодели (фрагмент)},label={lst:metamodel-schema}]
+  "type": "object",
+  "required": [
+    "format", "formatVersion", "project", "architecture", "version",
+    "teamGraph", "processes", "crossLinks", "extensions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "archeria-architecture" },
+    "formatVersion": {
+      "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "project": { "$ref": "#/$defs/project" },
+    "architecture": { "$ref": "#/$defs/architecture" },
+    "version": { "$ref": "#/$defs/versionHeader" },
+    "teamGraph": { "$ref": "#/$defs/teamGraph" },
+    "processes": {
+      "type": "array", "items": { "$ref": "#/$defs/process" }
+    },
+    "crossLinks": {
+      "type": "array", "items": { "$ref": "#/$defs/crossLink" }
+    },
+    "extensions": {
+      "type": "array", "items": { "$ref": "#/$defs/extension" }
+    },
+    "exportSettings": { "type": "object" }
+  },
 \end{lstlisting}
+\end{minipage}
 
-\boilerplate
+Ключ \texttt{required} перечисляет обязательные разделы документа. На корневом уровне запрещены неизвестные поля. Ссылки \texttt{\$ref} связывают разделы с определениями проекта, версии, графов и расширений. Схема задаёт структуру данных, но не заменяет алгоритмы проверки разрешимости ссылок, допустимости связей и достижимости узлов процессов из подраздела~\ref{sec:algorithm-validation}.
+
+\subsection{Переназначение ссылок при копировании}
+% Источник листинга: model/VersionCopyService.java:147–155.
+Ключевой фрагмент алгоритма подраздела~\ref{sec:algorithm-copy} приведён в листинге~\ref{lst:copy-transitions}. Оператор \texttt{remap} использует заранее построенное отображение идентификаторов. Для каждого перехода заменяются его собственный UUID и ссылки на обе вершины, а метка сохраняется. Поэтому переходы копии соединяют скопированные узлы, а не узлы исходного процесса.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Java,caption={Копирование переходов с заменой идентификаторов},label={lst:copy-transitions}]
+private static List<Transition> copyTransitions(
+        List<Transition> transitions, UnaryOperator<EntityId> remap) {
+    List<Transition> copies = new ArrayList<>(transitions.size());
+    for (Transition transition : transitions) {
+        copies.add(new Transition(remap.apply(transition.id()), remap.apply(transition.source()),
+                remap.apply(transition.target()), transition.label()));
+    }
+    return copies;
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Проверки перед сохранением версии}
+% Источник листинга: projectapi/service/VersionSaveService.java:145–156.
+Проверки перед записью сосредоточены в серверном сервисе сохранения. Фрагмент в листинге~\ref{lst:save-revision} показывает порядок действий после проверки полей запроса: контроль модели и секретных значений, сравнение ревизий, применение изменений и запись результата. При отклонении проверки ревизии обновление не выполняется. Данный фрагмент реализует серверную часть алгоритма подраздела~\ref{sec:algorithm-save}.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Java,caption={Проверки модели и ревизии перед записью},label={lst:save-revision}]
+guardDocument(version, request.body());
+checkSecrets(parameters);
+
+RevisionDecision decision = revisionService.decide(
+        Revision.of(version.getRevision()), Revision.of(request.revision()));
+if (!decision.accept()) {
+    throw new RevisionConflictException(
+            "Конфликт ревизии: версия изменена. Загрузите актуальную версию и повторите сохранение.");
+}
+
+apply(version, request, parameters, decision.nextRevision());
+return VersionDto.Response.from(versions.saveAndFlush(version));
+\end{lstlisting}
+\end{minipage}
+
+Реализованные механизмы обеспечивают визуальное редактирование, сохранение, структурную диагностику и JSON-экспорт конфигураций. Применимость самой метамодели к описанию работы агентов рассматривается отдельно от работоспособности этих программных операций.

@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://archeria.example/schema/archeria-architecture-1.1.0.json",
+  "title": "Archeria Architecture Document",
+  "description": "Каноническая JSON Schema переносимой архитектуры Archeria (формат archeria-architecture 1.1.0, JSON Schema Draft 2020-12). Отличия от 1.0.0: реестр сущностей проекта project.registry и необязательная ссылка teamNode.registryId.",
+  "type": "object",
+  "required": ["format", "formatVersion", "project", "architecture", "version", "teamGraph", "processes", "crossLinks", "extensions"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "archeria-architecture" },
+    "formatVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "project": { "$ref": "#/$defs/project" },
+    "architecture": { "$ref": "#/$defs/architecture" },
+    "version": { "$ref": "#/$defs/versionHeader" },
+    "teamGraph": { "$ref": "#/$defs/teamGraph" },
+    "processes": { "type": "array", "items": { "$ref": "#/$defs/process" } },
+    "crossLinks": { "type": "array", "items": { "$ref": "#/$defs/crossLink" } },
+    "extensions": { "type": "array", "items": { "$ref": "#/$defs/extension" } },
+    "exportSettings": { "type": "object" }
+  },
+  "$defs": {
+    "uuid": { "type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" },
+    "humanRole": {
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 4000 }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": ["id", "title", "humanRoles"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "humanRoles": { "type": "array", "items": { "$ref": "#/$defs/humanRole" } },
+        "registry": { "type": "array", "items": { "$ref": "#/$defs/registryEntry" } }
+      }
+    },
+    "registryEntry": {
+      "type": "object",
+      "description": "Запись отдельного реестра сущностей проекта (ИН-009): агент, навык, инструмент, хранилище или контракт.",
+      "required": ["id", "type", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["agent", "skill", "tool", "storage", "contract"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "attributes": { "type": "object" }
+      }
+    },
+    "architecture": {
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 4000 }
+      }
+    },
+    "versionHeader": {
+      "type": "object",
+      "required": ["id", "revision"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "title": { "type": "string", "maxLength": 120 },
+        "sourceVersionId": { "anyOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "revision": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "teamGraph": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/teamNode" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/teamEdge" } }
+      }
+    },
+    "teamNode": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["agent", "team", "humanRole", "skill", "tool", "storage", "contract"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "roleId": { "$ref": "#/$defs/uuid" },
+        "registryId": { "$ref": "#/$defs/uuid" },
+        "mode": { "enum": ["primary", "subagent"] },
+        "storageType": { "enum": ["file", "relational", "memory", "cache"] },
+        "role": { "type": "string", "maxLength": 500 },
+        "instruction": { "type": "string", "maxLength": 50000 },
+        "skillIds": { "type": "array", "items": { "$ref": "#/$defs/uuid" } },
+        "toolIds": { "type": "array", "items": { "$ref": "#/$defs/uuid" } },
+        "inContractId": { "$ref": "#/$defs/uuid" },
+        "outContractId": { "$ref": "#/$defs/uuid" },
+        "permissions": { "type": "array", "items": { "$ref": "#/$defs/permission" } },
+        "description": { "type": "string", "maxLength": 4000 },
+        "secretRef": { "type": "string" },
+        "schema": { "type": "string" },
+        "files": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/skillFileMeta" } },
+        "action": { "type": "string" },
+        "resourceTemplate": { "type": "string" },
+        "configParams": { "type": "array", "items": { "type": "string" } },
+        "visual": { "$ref": "#/$defs/visual" }
+      }
+    },
+    "skillFileMeta": {
+      "type": "object",
+      "required": ["path", "mime", "size", "ref"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "mime": { "type": "string", "minLength": 1 },
+        "size": { "type": "integer", "minimum": 0, "maximum": 10485760 },
+        "ref": { "type": "string", "minLength": 1 }
+      }
+    },
+    "permission": {
+      "type": "object",
+      "required": ["action", "resource", "effect"],
+      "properties": {
+        "action": { "type": "string", "minLength": 1 },
+        "resource": { "type": "string", "minLength": 1 },
+        "effect": { "enum": ["allow", "ask", "deny"] }
+      }
+    },
+    "teamEdge": {
+      "type": "object",
+      "required": ["id", "type", "source", "target"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["delegation", "resourceUse", "dataTransfer", "membership"] },
+        "source": { "$ref": "#/$defs/uuid" },
+        "target": { "$ref": "#/$defs/uuid" },
+        "outContractId": { "$ref": "#/$defs/uuid" },
+        "inContractId": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "process": {
+      "type": "object",
+      "required": ["id", "trigger", "nodes", "transitions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "trigger": { "enum": ["manual", "command", "event", "schedule"] },
+        "triggerParams": { "$ref": "#/$defs/triggerParams" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "nodes": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/processNode" } },
+        "transitions": { "type": "array", "items": { "$ref": "#/$defs/transition" } }
+      }
+    },
+    "triggerParams": {
+      "type": "object",
+      "description": "Ровно один вариант по типу trigger: command — name и argumentsDescription; event — eventName и expectedData; schedule — scheduleDescription; manual — параметров нет.",
+      "properties": {
+        "name": { "type": "string", "maxLength": 64 },
+        "argumentsDescription": { "type": "string", "maxLength": 4000 },
+        "eventName": { "type": "string" },
+        "expectedData": { "type": "string" },
+        "scheduleDescription": { "type": "string" }
+      }
+    },
+    "processNode": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["start", "task", "parallelTask", "condition", "fork", "join", "gate", "humanApproval", "finish"] },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "conditionText": { "type": "string", "maxLength": 20000 },
+        "formalExpression": { "type": "string", "maxLength": 20000 },
+        "checks": {
+          "type": "array",
+          "description": "Проверки гейта: объекты gateCheck; текстовая форма ядра (строка) соответствует проверке с единственным text.",
+          "items": { "anyOf": [{ "type": "string", "maxLength": 20000 }, { "$ref": "#/$defs/gateCheck" }] }
+        },
+        "instruction": { "type": "string" },
+        "visual": { "$ref": "#/$defs/visual" }
+      }
+    },
+    "gateCheck": {
+      "type": "object",
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "maxLength": 20000 },
+        "command": { "type": "string", "maxLength": 20000 },
+        "expectedEvidence": { "type": "string" },
+        "budgetLimit": { "type": "string" }
+      }
+    },
+    "transition": {
+      "type": "object",
+      "required": ["id", "source", "target"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "source": { "$ref": "#/$defs/uuid" },
+        "target": { "$ref": "#/$defs/uuid" },
+        "label": { "type": "string" }
+      }
+    },
+    "crossLink": {
+      "type": "object",
+      "required": ["processId", "nodeId", "elementId", "type"],
+      "properties": {
+        "processId": { "$ref": "#/$defs/uuid" },
+        "nodeId": { "$ref": "#/$defs/uuid" },
+        "elementId": { "$ref": "#/$defs/uuid" },
+        "type": { "enum": ["executor", "resource", "inputContract", "outputContract"] }
+      }
+    },
+    "extension": {
+      "type": "object",
+      "required": ["moduleId", "moduleVersion", "schemaVersion", "targetIds", "payload"],
+      "properties": {
+        "moduleId": { "type": "string", "minLength": 1 },
+        "moduleVersion": { "type": "string", "minLength": 1 },
+        "schemaVersion": { "type": "string", "minLength": 1 },
+        "targetIds": { "type": "array", "items": { "$ref": "#/$defs/uuid" } },
+        "payload": { "type": "object" }
+      }
+    },
+    "visual": {
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      }
+    }
+  }
+}
